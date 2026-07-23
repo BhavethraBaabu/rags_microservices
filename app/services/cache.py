@@ -59,14 +59,14 @@ class CacheService:
         key = content_hash(text, prefix="emb:")
         try:
             await self._client.set(key, json.dumps(vector), ex=self._ttl)
-        except Exception as exc:
-            logger.warning("cache_set_failed", extra={"key": key, "error": str(exc)})
+        except (ConnectionError, TimeoutError, ValueError) as exc:
+             logger.warning("cache_set_failed", extra={"key": key, "error": str(exc)})
 
     async def get_search_results(self, query: str, top_k: int) -> list[dict] | None:
         key = content_hash(f"{query}::{top_k}", prefix="search:")
         try:
             raw = await self._client.get(key)
-        except Exception:
+        except (ConnectionError, TimeoutError, ValueError):
             return None
 
         if raw is None:
@@ -82,5 +82,5 @@ class CacheService:
         key = content_hash(f"{query}::{top_k}", prefix="search:")
         try:
             await self._client.set(key, json.dumps(results), ex=self._ttl)
-        except Exception:
-            pass
+        except (ConnectionError, TimeoutError, ValueError) as exc:
+            logger.warning("cache_set_batch_failed", extra={"error": str(exc)})
