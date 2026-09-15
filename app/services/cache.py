@@ -44,9 +44,9 @@ class CacheService:
         key = content_hash(text, prefix="emb:")
         try:
             raw = await self._client.get(key)
-        except Exception as exc:
-            logger.warning("cache_get_failed", extra={"key": key, "error": str(exc)})
-            return None
+        except (ConnectionError, TimeoutError, ValueError) as exc:
+    logger.warning("cache_get_failed", extra={"key": key, "error": str(exc)})
+    return None
 
         if raw is None:
             self.misses += 1
